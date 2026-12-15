@@ -41,8 +41,10 @@ docker run -it -v /home/ubuntu:/home/ubuntu cdse_utilities GRD2COG.sh -i /home/u
 
 ## Convert Sentinel-1 COG GRD product from [COG](https://gdal.org/drivers/raster/cog.html) to [GeoTIFF](https://gdal.org/drivers/raster/gtiff.html) format
 ```
-docker run -it -v /home/ubuntu:/home/ubuntu cdse_utilities COG2COG.sh -i /home/ubuntu/docker_test/S1A_IW_GRDH_1SDV_20230206T165050_20230206T165115_047118_05A716_1A19_COG.SAFE.zip -o /home/ubuntu
+docker run -it -v /home/ubuntu:/home/ubuntu cdse_utilities COG2GRD.sh -i /home/ubuntu/docker_test/S1A_IW_GRDH_1SDV_20230206T165050_20230206T165115_047118_05A716_1A19_COG.SAFE.zip -o /home/ubuntu
 ```
+
+Both `_COG.zip` and `_COG.SAFE.zip` input names are supported. Omit `-o` to write the converted ZIP next to the input archive.
 
 ## Generate a custom grid aligned to the native projection grid for use in Sentinel Hub Batch V2 API
 
