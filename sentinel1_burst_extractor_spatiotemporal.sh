@@ -31,6 +31,7 @@ OPTIONS:
    -h      this message
    -o      output directory. If not specified the output file will be created in $PWD 
    -p      SAR polarization, one of: vv,vh,hh,hv 
+   -r      Relative orbit number (1-175, optional)
    -s	   Start date
    -v      sentinel1_burst_extractor_spatiotemporal version
    -x	   Longitude of a point
@@ -38,7 +39,8 @@ OPTIONS:
 EOF
 }
 s3_endpoint='eodata.dataspace.copernicus.eu'
-while getopts “he:o:p:s:x:y:v” OPTION; do
+relative_orbit=
+while getopts "he:o:p:r:s:x:y:v" OPTION; do
 	case $OPTION in
 		e)  
 			end_date=$OPTARG  
@@ -53,6 +55,13 @@ while getopts “he:o:p:s:x:y:v” OPTION; do
 		p)
 			polarization=$OPTARG
 			;;
+		r)
+				if [[ ! $OPTARG =~ ^0*([1-9][0-9]{0,2})$ ]] || (( BASH_REMATCH[1] > 175 )); then
+					echo "Relative orbit number must be an integer from 1 to 175" >&2
+					exit 3
+				fi
+				relative_orbit=${BASH_REMATCH[1]}
+				;;
 		s)
 			start_date=$OPTARG
 			;;
@@ -107,5 +116,14 @@ if [ -z $lat ]; then
 	echo "Latitude (y) not defined" && exit 3
 fi
 
-wget -qO - 'https://catalogue.dataspace.copernicus.eu/odata/v1/Bursts?$filter=((PolarisationChannels%20eq%20%27'$(echo $polarization | tr a-z A-Z)'%27)%20and%20(ContentDate/Start%20ge%20'$start_date'T00:00:00.000Z%20and%20ContentDate/Start%20le%20'$end_date'T23:59:59.999Z)%20and%20(OData.CSC.Intersects(Footprint=geography%27SRID=4326;POINT%20('$lon'%20'$lat')%27)))&$top=1000' | jq -r '.value[] | "sentinel1_burst_extractor.sh -p '$polarization' -o /home/ubuntu -n " + .ParentProductName + " -s " + (.SwathIdentifier|ascii_downcase) + " -r " + (.BurstId|tostring)' | xargs -i bash -c "{}"
+polarization_upper=$(printf '%s' "$polarization" | tr '[:lower:]' '[:upper:]')
+filter="(PolarisationChannels eq '$polarization_upper')"
+filter+=" and (ContentDate/Start ge ${start_date}T00:00:00.000Z and ContentDate/Start le ${end_date}T23:59:59.999Z)"
+filter+=" and (OData.CSC.Intersects(Footprint=geography'SRID=4326;POINT ($lon $lat)'))"
+if [[ -n $relative_orbit ]]; then
+	filter+=" and (RelativeOrbitNumber eq $relative_orbit)"
+fi
+
+encoded_filter=$(jq -nr --arg filter "($filter)" '$filter | @uri') || exit 1
+wget -qO - "https://catalogue.dataspace.copernicus.eu/odata/v1/Bursts?\$filter=$encoded_filter&\$top=1000" | jq -r '.value[] | "sentinel1_burst_extractor.sh -p '$polarization' -o /home/ubuntu -n " + .ParentProductName + " -s " + (.SwathIdentifier|ascii_downcase) + " -r " + (.BurstId|tostring)' | xargs -I {} bash -c "{}"
 exit 0

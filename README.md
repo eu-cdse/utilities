@@ -34,6 +34,13 @@ Please replace YOUR_CDSE_ACCESS_KEY and YOUR_CDSE_SECRET_KEY with the correspond
 docker run -it -v /home/ubuntu:/home/ubuntu -e AWS_ACCESS_KEY_ID=YOUR_CDSE_ACCESS_KEY -e AWS_SECRET_ACCESS_KEY=YOUR_CDSE_SECRET_KEY cdse_utilities sentinel1_burst_extractor_spatiotemporal.sh -o /home/ubuntu -s 2024-08-02 -e 2024-08-08 -x 13.228 -y 52.516 -p vv
 ```
 
+With your CDSE S3 credentials exported, pass `-r 44` to extract only bursts from relative orbit 44 at the same point during that week. Omit `-r` to include all matching orbits.
+
+```bash
+docker run --rm -v /home/ubuntu:/home/ubuntu -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY cdse_utilities \
+  sentinel1_burst_extractor_spatiotemporal.sh -o /home/ubuntu -s 2024-08-02 -e 2024-08-08 -x 13.228 -y 52.516 -p vv -r 44
+```
+
 ## Convert Sentinel-1 GRD product from [GeoTIFF](https://gdal.org/drivers/raster/gtiff.html) to [COG](https://gdal.org/drivers/raster/cog.html) format 
 ```
 docker run -it -v /home/ubuntu:/home/ubuntu cdse_utilities GRD2COG.sh -i /home/ubuntu/S1A_IW_GRDH_1SDV_20230206T165050_20230206T165115_047118_05A716_53C5.SAFE.zip -o /home/ubuntu
